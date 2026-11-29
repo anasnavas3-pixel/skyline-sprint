@@ -75,45 +75,96 @@ func _build_character() -> void:
     visual.name = "CharacterVisual"
     add_child(visual)
     var body := Node3D.new()
+    body.name = "Body"
     visual.add_child(body)
-    _capsule(body, 0.34, 0.82, Color(0.035, 0.30, 0.48), Vector3(0, 1.2, 0))
-    _capsule(body, 0.115, 0.22, Color(0.72, 0.43, 0.29), Vector3(0, 1.72, 0))
+
+    var skin := Color(0.62, 0.36, 0.24)
+    var shirt := Color(0.035, 0.22, 0.34)
+    var shirt_light := Color(0.055, 0.34, 0.48)
+    var pants := Color(0.055, 0.075, 0.105)
+    var shoe_color := Color(0.025, 0.03, 0.04)
+
+    # Athletic torso with a defined waist and shoulders.
+    _capsule(body, 0.29, 0.76, shirt, Vector3(0, 1.28, 0))
+    _box(body, Vector3(0.52, 0.16, 0.27), shirt_light, Vector3(0, 1.57, 0))
+    _capsule(body, 0.105, 0.20, skin, Vector3(0, 1.76, 0))
+
+    # Head, hair and subtle facial features; face points toward -Z.
     var head := MeshInstance3D.new()
     var head_mesh := SphereMesh.new()
-    head_mesh.radius = 0.24
-    head_mesh.height = 0.48
+    head_mesh.radius = 0.215
+    head_mesh.height = 0.43
     head.mesh = head_mesh
-    head.position = Vector3(0, 1.98, 0)
-    head.material_override = _mat(Color(0.72, 0.43, 0.29))
+    head.position = Vector3(0, 2.02, 0)
+    head.material_override = _mat(skin)
     body.add_child(head)
+
     var hair := MeshInstance3D.new()
     var hair_mesh := SphereMesh.new()
-    hair_mesh.radius = 0.25
-    hair_mesh.height = 0.25
+    hair_mesh.radius = 0.225
+    hair_mesh.height = 0.23
     hair.mesh = hair_mesh
-    hair.position = Vector3(0, 2.1, -0.06)
-    hair.scale = Vector3(1, 0.6, 1)
-    hair.material_override = _mat(Color(0.035, 0.025, 0.02))
+    hair.position = Vector3(0, 2.16, 0.015)
+    hair.scale = Vector3(1.0, 0.58, 1.0)
+    hair.material_override = _mat(Color(0.025, 0.018, 0.015))
     body.add_child(hair)
+    _box(body, Vector3(0.31, 0.075, 0.12), Color(0.025, 0.018, 0.015), Vector3(0, 2.10, -0.145))
+
+    var eye_mat := _mat(Color(0.045, 0.035, 0.03))
+    for side in [-1.0, 1.0]:
+        var eye := MeshInstance3D.new()
+        var eye_mesh := SphereMesh.new()
+        eye_mesh.radius = 0.018
+        eye_mesh.height = 0.025
+        eye.mesh = eye_mesh
+        eye.position = Vector3(side * 0.075, 2.035, -0.196)
+        eye.material_override = eye_mat
+        body.add_child(eye)
+        var ear := MeshInstance3D.new()
+        var ear_mesh := SphereMesh.new()
+        ear_mesh.radius = 0.045
+        ear_mesh.height = 0.075
+        ear.mesh = ear_mesh
+        ear.position = Vector3(side * 0.213, 2.015, 0)
+        ear.material_override = _mat(skin)
+        body.add_child(ear)
+
+    # Arms start at the shoulder so the running swing feels connected.
     left_arm = Node3D.new()
-    left_arm.position = Vector3(-0.39, 1.48, 0)
+    left_arm.position = Vector3(-0.34, 1.53, 0)
     body.add_child(left_arm)
-    _capsule(left_arm, 0.13, 0.72, Color(0.035, 0.30, 0.48), Vector3(0, -0.34, 0))
+    _capsule(left_arm, 0.105, 0.43, shirt_light, Vector3(0, -0.22, 0))
+    _capsule(left_arm, 0.085, 0.34, skin, Vector3(0, -0.57, 0))
+    _capsule(left_arm, 0.075, 0.15, skin, Vector3(0, -0.79, -0.005))
+
     right_arm = Node3D.new()
-    right_arm.position = Vector3(0.39, 1.48, 0)
+    right_arm.position = Vector3(0.34, 1.53, 0)
     body.add_child(right_arm)
-    _capsule(right_arm, 0.13, 0.72, Color(0.035, 0.30, 0.48), Vector3(0, -0.34, 0))
+    _capsule(right_arm, 0.105, 0.43, shirt_light, Vector3(0, -0.22, 0))
+    _capsule(right_arm, 0.085, 0.34, skin, Vector3(0, -0.57, 0))
+    _capsule(right_arm, 0.075, 0.15, skin, Vector3(0, -0.79, -0.005))
+
+    # Dark tapered-looking trouser legs and separate trainers.
     left_leg = Node3D.new()
-    left_leg.position = Vector3(-0.19, 0.98, 0)
+    left_leg.position = Vector3(-0.155, 0.94, 0)
     body.add_child(left_leg)
-    _capsule(left_leg, 0.145, 0.82, Color(0.075, 0.095, 0.14), Vector3(0, -0.39, 0))
-    _box(left_leg, Vector3(0.25, 0.14, 0.4), Color(0.025, 0.035, 0.05), Vector3(0, -0.8, 0.08))
+    _capsule(left_leg, 0.115, 0.72, pants, Vector3(0, -0.34, 0))
+    _capsule(left_leg, 0.095, 0.18, pants, Vector3(0, -0.72, 0))
+    _box(left_leg, Vector3(0.22, 0.13, 0.38), shoe_color, Vector3(0, -0.83, -0.055))
+    _box(left_leg, Vector3(0.225, 0.035, 0.34), Color(0.72, 0.76, 0.78), Vector3(0, -0.895, -0.06))
+
     right_leg = Node3D.new()
-    right_leg.position = Vector3(0.19, 0.98, 0)
+    right_leg.position = Vector3(0.155, 0.94, 0)
     body.add_child(right_leg)
-    _capsule(right_leg, 0.145, 0.82, Color(0.075, 0.095, 0.14), Vector3(0, -0.39, 0))
-    _box(right_leg, Vector3(0.25, 0.14, 0.4), Color(0.025, 0.035, 0.05), Vector3(0, -0.8, 0.08))
-    _box(body, Vector3(0.4, 0.46, 0.18), Color(0.025, 0.12, 0.19), Vector3(0, 1.28, -0.25))
+    _capsule(right_leg, 0.115, 0.72, pants, Vector3(0, -0.34, 0))
+    _capsule(right_leg, 0.095, 0.18, pants, Vector3(0, -0.72, 0))
+    _box(right_leg, Vector3(0.22, 0.13, 0.38), shoe_color, Vector3(0, -0.83, -0.055))
+    _box(right_leg, Vector3(0.225, 0.035, 0.34), Color(0.72, 0.76, 0.78), Vector3(0, -0.895, -0.06))
+
+    # Small rear running pack and shoulder straps add a finished silhouette.
+    _box(body, Vector3(0.31, 0.38, 0.14), Color(0.018, 0.075, 0.095), Vector3(0, 1.34, 0.245))
+    _box(body, Vector3(0.055, 0.34, 0.035), shirt_light, Vector3(-0.19, 1.36, 0.105))
+    _box(body, Vector3(0.055, 0.34, 0.035), shirt_light, Vector3(0.19, 1.36, 0.105))
 
 func _physics_process(delta: float) -> void:
     var keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
