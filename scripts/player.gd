@@ -138,7 +138,7 @@ func _physics_process(delta: float) -> void:
 
 func _animate(delta: float, moving: bool, running: bool) -> void:
     anim_time += delta
-    var stride := sin(anim_time * (8.0 if running else 6.0)) * (0.42 if running else 0.28) if moving and is_on_floor() else 0.0
+    var stride := sin(anim_time * (8.0 if running else 6.0)) * (0.25 if running else 0.18) if moving and is_on_floor() else 0.0
     left_leg.rotation.x = lerp_angle(left_leg.rotation.x, stride, 10.0 * delta)
     right_leg.rotation.x = lerp_angle(right_leg.rotation.x, -stride, 10.0 * delta)
     left_arm.rotation.x = lerp_angle(left_arm.rotation.x, -stride * 0.7, 10.0 * delta)
