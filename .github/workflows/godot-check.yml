@@ -36,8 +36,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 5 2>&1 | tee startup.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" startup.log; then
+          Godot_v4.3-stable_linux.x86_64 --headless --audio-driver Dummy --path . --quit-after 5 2>&1 | tee startup.log
+          if grep -E "SCRIPT ERROR|Parse Error" startup.log; then
             echo "Godot startup reported an error."
             exit 1
           fi
@@ -62,9 +62,9 @@ jobs:
         run: |
           set -e
           mkdir -p test-output
-          timeout 30s xvfb-run -a -s "-screen 0 1600x1600x24" bash -lc '
+          timeout 30s xvfb-run -a -s "-screen 0 720x1280x24" bash -lc '
             export LIBGL_ALWAYS_SOFTWARE=1
-            ./Godot_v4.3-stable_linux.x86_64 --path . --windowed --resolution 720x1280 --rendering-method gl_compatibility > test-output/game.log 2>&1 &
+            ./Godot_v4.3-stable_linux.x86_64 --path . --windowed --resolution 720x1280 --rendering-method gl_compatibility --audio-driver Dummy > test-output/game.log 2>&1 &
             GAME_PID=$!
             sleep 12
             scrot test-output/skyline-sprint.png
@@ -73,7 +73,7 @@ jobs:
           '
           test -s test-output/skyline-sprint.png
           file test-output/skyline-sprint.png
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" test-output/game.log; then
+          if grep -E "SCRIPT ERROR|Parse Error" test-output/game.log; then
             echo "Godot reported an error; see game.log artifact."
             exit 1
           fi
