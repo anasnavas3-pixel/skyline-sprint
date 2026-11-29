@@ -1,4 +1,4 @@
-name: Godot project validation
+name: Godot project validation and visual smoke test
 
 on:
   push:
@@ -27,3 +27,48 @@ jobs:
 
       - name: Headless startup smoke test
         run: Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 5
+
+  visual-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Install Godot and virtual display
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb scrot libgl1-mesa-dri
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Launch game and capture rendered screen
+        shell: bash
+        run: |
+          set -e
+          mkdir -p test-output
+          timeout 30s xvfb-run -a bash -lc '
+            export LIBGL_ALWAYS_SOFTWARE=1
+            ./Godot_v4.3-stable_linux.x86_64 --path . --windowed --resolution 720x1280 --rendering-method gl_compatibility > test-output/game.log 2>&1 &
+            GAME_PID=$!
+            sleep 12
+            scrot test-output/skyline-sprint.png
+            kill "$GAME_PID" 2>/dev/null || true
+            wait "$GAME_PID" 2>/dev/null || true
+          '
+          test -s test-output/skyline-sprint.png
+          file test-output/skyline-sprint.png
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" test-output/game.log; then
+            echo "Godot reported an error; see game.log artifact."
+            exit 1
+          fi
+
+      - name: Upload visual test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyline-sprint-visual-test
+          path: test-output/
+          if-no-files-found: warn
+          retention-days: 7
