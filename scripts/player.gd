@@ -11,6 +11,8 @@ signal fell
 var move_input := Vector2.ZERO
 var sprinting := false
 var jump_requested := false
+var jump_buffer_time := 0.0
+var coyote_time := 0.0
 var visual: Node3D
 var camera_pivot: Node3D
 var left_leg: Node3D
@@ -124,11 +126,22 @@ func _physics_process(delta: float) -> void:
     var speed := sprint_speed if sprinting else walk_speed
     velocity.x = move_toward(velocity.x, direction.x * speed, 24.0 * delta)
     velocity.z = move_toward(velocity.z, direction.z * speed, 24.0 * delta)
-    if not is_on_floor():
+    if is_on_floor():
+        coyote_time = 0.12
+    else:
+        coyote_time = maxf(coyote_time - delta, 0.0)
         velocity.y -= gravity * delta
-    elif jump_requested or Input.is_action_just_pressed("jump"):
-        velocity.y = jump_velocity
+
+    if jump_requested or Input.is_action_just_pressed("jump"):
+        jump_buffer_time = 0.16
+    else:
+        jump_buffer_time = maxf(jump_buffer_time - delta, 0.0)
     jump_requested = false
+
+    if jump_buffer_time > 0.0 and coyote_time > 0.0:
+        velocity.y = jump_velocity
+        jump_buffer_time = 0.0
+        coyote_time = 0.0
     move_and_slide()
     if direction.length() > 0.1:
         visual.rotation.y = lerp_angle(visual.rotation.y, atan2(direction.x, direction.z), 10.0 * delta)
