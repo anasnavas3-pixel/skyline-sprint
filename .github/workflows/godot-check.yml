@@ -48,7 +48,7 @@ jobs:
         run: |
           set -e
           mkdir -p test-output
-          timeout 30s xvfb-run -a bash -lc '
+          timeout 30s xvfb-run -a -s "-screen 0 1600x1600x24" bash -lc '
             export LIBGL_ALWAYS_SOFTWARE=1
             ./Godot_v4.3-stable_linux.x86_64 --path . --windowed --resolution 720x1280 --rendering-method gl_compatibility > test-output/game.log 2>&1 &
             GAME_PID=$!
