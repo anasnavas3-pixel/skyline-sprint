@@ -15,6 +15,7 @@ var joy_knob: Panel
 var jump_button: Button
 var run_button: Button
 var pause_overlay: ColorRect
+var victory_overlay: ColorRect
 var joystick_touch := -1
 var joystick_radius := 65.0
 var game_won := false
@@ -343,13 +344,40 @@ func _on_gate_entered(body: Node3D) -> void:
     if body == player and score >= TOTAL_CORES and not game_won:
         game_won = true
         get_tree().paused = true
-        var win := Label.new()
-        win.text = "VICTORY!\nROOFTOP MASTER"
-        win.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-        win.position = Vector2(-180,-70)
-        win.add_theme_font_size_override("font_size",30)
-        hud.add_child(win)
-        pause_overlay.visible = true
+        pause_overlay.visible = false
+        _show_victory()
+
+func _show_victory() -> void:
+    victory_overlay = ColorRect.new()
+    victory_overlay.name = "VictoryOverlay"
+    victory_overlay.color = Color(0.01,0.025,0.06,0.92)
+    victory_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    victory_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+    hud.add_child(victory_overlay)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    victory_overlay.add_child(center)
+    var stack := VBoxContainer.new()
+    stack.add_theme_constant_override("separation",20)
+    stack.alignment = BoxContainer.ALIGNMENT_CENTER
+    center.add_child(stack)
+    var title := Label.new()
+    title.text = "VICTORY!"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size",42)
+    title.add_theme_color_override("font_color",Color(0.55,0.98,1.0))
+    stack.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "ROOFTOP MASTER"
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size",24)
+    subtitle.add_theme_color_override("font_color",Color.WHITE)
+    stack.add_child(subtitle)
+    var restart := Button.new()
+    restart.text = "PLAY AGAIN"
+    restart.custom_minimum_size = Vector2(220,64)
+    restart.pressed.connect(_restart)
+    stack.add_child(restart)
 
 func _on_hazard_entered(body: Node3D) -> void:
     if body == player:
