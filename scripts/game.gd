@@ -222,7 +222,7 @@ func _build_hud() -> void:
     run_button = _button("RUN",Vector2(-226,-116),Vector2(88,88))
     run_button.button_down.connect(func(): player.sprinting = true)
     run_button.button_up.connect(func(): player.sprinting = false)
-    var pause := _button("Ⅱ",Vector2(-72,16),Vector2(56,56),false)
+    var pause := _button("Ⅱ",Vector2(-72,16),Vector2(56,56),true)
     pause.pressed.connect(_toggle_pause)
     _build_pause()
 
@@ -246,7 +246,12 @@ func _button(caption: String, pos: Vector2, size: Vector2, top := false) -> Butt
     style.set_corner_radius_all(22)
     b.add_theme_stylebox_override("normal",style)
     b.add_theme_stylebox_override("hover",style)
-    b.add_theme_stylebox_override("pressed",style)
+    var pressed_style := StyleBoxFlat.new()
+    pressed_style.bg_color = Color(0.08,0.68,0.82,1.0)
+    pressed_style.border_color = Color(0.75,0.98,1.0)
+    pressed_style.set_border_width_all(4)
+    pressed_style.set_corner_radius_all(22)
+    b.add_theme_stylebox_override("pressed",pressed_style)
     hud.add_child(b)
     return b
 
