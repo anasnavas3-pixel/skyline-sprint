@@ -1,4 +1,4 @@
-# Skyline Sprint v0.5 — controls, visibility and lighting pass
+# Skyline Sprint v0.6 — parkour movement polish
 
 This revision addresses the reported problems in v0.4: missing/invisible touch controls, a hard-to-see joystick, a pause control positioned off-screen, character proportions/animation clipping, and a very dark scene.
 
@@ -17,3 +17,11 @@ Extract the ZIP and import `project.godot` in Godot 4.3+ as a new project. Do no
 
 ## Verification status
 This is a source-level correction only. Godot is not installed in the authoring environment, so the project has not been engine-parsed or run on Android. Please report a screenshot if any control is still missing; that will let us target the exact viewport/layout issue rather than guess.
+
+## v0.6 gameplay polish
+- Corrects the player-facing yaw so the character turns toward the direction of travel instead of rotating away from it.
+- Resets buffered jump and coyote-time state on respawn, preventing a stale jump input from carrying into a retry.
+- Resets the character's facing direction on respawn for a consistent restart.
+
+## Current verification limits
+The repository includes a Godot 4.3 GitHub Actions validation and rendered-screen smoke-test workflow. A successful workflow run is required before calling the source engine-validated. The virtual-display screenshot is not a substitute for testing touch input and screen rotation on a real Android device.
