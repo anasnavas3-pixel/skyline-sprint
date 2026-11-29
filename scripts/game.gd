@@ -390,6 +390,10 @@ func _on_hazard_entered(body: Node3D) -> void:
 func _respawn() -> void:
     player.global_position = Vector3(0,1,8)
     player.velocity = Vector3.ZERO
+    player.jump_requested = false
+    player.jump_buffer_time = 0.0
+    player.coyote_time = 0.0
+    player.visual.rotation = Vector3.ZERO
     _message("RETRY — KEEP MOVING!",1.5)
 
 func _message(value: String, duration: float) -> void:
