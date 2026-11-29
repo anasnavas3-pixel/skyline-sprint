@@ -144,7 +144,7 @@ func _physics_process(delta: float) -> void:
         coyote_time = 0.0
     move_and_slide()
     if direction.length() > 0.1:
-        visual.rotation.y = lerp_angle(visual.rotation.y, atan2(direction.x, direction.z), 10.0 * delta)
+        visual.rotation.y = lerp_angle(visual.rotation.y, atan2(direction.x, -direction.z), 10.0 * delta)
     _animate(delta, direction.length() > 0.1, speed > walk_speed)
     if global_position.y < -12:
         fell.emit()
