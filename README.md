@@ -25,3 +25,7 @@ This is a source-level correction only. Godot is not installed in the authoring 
 
 ## Current verification limits
 The repository includes a Godot 4.3 GitHub Actions validation and rendered-screen smoke-test workflow. A successful workflow run is required before calling the source engine-validated. The virtual-display screenshot is not a substitute for testing touch input and screen rotation on a real Android device.
+
+
+## CI test environment note
+The CI runner has no physical audio device, and Godot's headless dummy renderer can emit low-level mesh warnings even when the project imports correctly. The checks now use Godot's dummy audio driver, treat GDScript parse/runtime script errors as failures, and capture the visual smoke test at the game's 720×1280 portrait resolution. The screenshot is a desktop virtual-display check, not proof of Android touch behavior.
