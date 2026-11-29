@@ -6,6 +6,7 @@ var hud: CanvasLayer
 var score := 0
 const TOTAL_CORES := 12
 var orbs: Array[Area3D] = []
+var orb_base_heights: Dictionary = {}
 var gate_area: Area3D
 var gate_parts: Array[MeshInstance3D] = []
 var score_label: Label
@@ -146,6 +147,7 @@ func _make_orb(pos: Vector3) -> void:
     area.body_entered.connect(_on_orb_entered.bind(area))
     add_child(area)
     orbs.append(area)
+    orb_base_heights[area] = pos.y
 
 func _make_hazard(pos: Vector3, size: Vector3) -> void:
     var area := Area3D.new()
@@ -316,7 +318,8 @@ func _process(delta: float) -> void:
     for orb in orbs:
         if is_instance_valid(orb):
             orb.rotation.y += delta * 1.6
-            orb.position.y += sin(Time.get_ticks_msec() * 0.002 + orb.position.z) * delta * 0.35
+            var base_y: float = float(orb_base_heights.get(orb, orb.position.y))
+            orb.position.y = base_y + sin(Time.get_ticks_msec() * 0.002 + orb.position.z) * 0.22
 
 func _on_orb_entered(body: Node3D, orb: Area3D) -> void:
     if body != player or not is_instance_valid(orb):
@@ -324,6 +327,7 @@ func _on_orb_entered(body: Node3D, orb: Area3D) -> void:
     score += 1
     score_label.text = "ENERGY  %d / %d" % [score,TOTAL_CORES]
     orbs.erase(orb)
+    orb_base_heights.erase(orb)
     orb.queue_free()
     if score == TOTAL_CORES:
         for part in gate_parts:
