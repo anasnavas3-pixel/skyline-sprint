@@ -90,11 +90,13 @@ func _load_character() -> void:
         var source_animation := source_library.get_animation(source_library.get_animation_list()[0]).duplicate(true)
         # Each animation GLB names its root after the clip. Retarget those
         # paths to the mannequin scene root so all 66 bones resolve correctly.
-        var source_prefix := String(source_root.name) + "/"
         for track_index in range(source_animation.get_track_count()):
             var track_path := String(source_animation.track_get_path(track_index))
-            if track_path.begins_with(source_prefix):
-                track_path = "KinemIQ_Mannequin/" + track_path.substr(source_prefix.length())
+            # GLB clip paths include the clip-specific scene root. Strip that
+            # first segment and point them at the mannequin's matching rig.
+            var root_separator := track_path.find("/")
+            if root_separator >= 0:
+                track_path = "KinemIQ_Mannequin/" + track_path.substr(root_separator + 1)
                 source_animation.track_set_path(track_index, NodePath(track_path))
         if animation_name in ["Idle", "Walk", "Run", "JumpAir"]:
             source_animation.loop_mode = Animation.LOOP_LINEAR
