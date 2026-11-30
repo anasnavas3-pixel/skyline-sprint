@@ -29,6 +29,8 @@ var animation_player: AnimationPlayer
 var current_animation := ""
 var jump_animation_time := 0.0
 var was_airborne := false
+var ground_shadow: MeshInstance3D
+var ground_shadow_material: StandardMaterial3D
 
 func _ready() -> void:
     name = "Player"
@@ -43,6 +45,7 @@ func _ready() -> void:
     add_child(collider)
 
     _load_character()
+    _create_ground_shadow()
 
     camera_pivot = Node3D.new()
     camera_pivot.name = "CameraPivot"
@@ -71,6 +74,7 @@ func _load_character() -> void:
     animation_player.root_node = NodePath("..")
     _style_character_meshes(visual)
 
+    var skeleton := visual.find_child("Skeleton3D", true, false) as Skeleton3D
     var library := AnimationLibrary.new()
     for animation_name in ANIMATION_FILES:
         var source_scene := load(ANIMATION_FILES[animation_name]) as PackedScene
@@ -100,6 +104,7 @@ func _load_character() -> void:
                 if track_type in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
                     var target_path := "KinemIQ_Mannequin/Scene/Armature/Skeleton3D:" + bone_name
                     source_animation.track_set_path(track_index, NodePath(target_path))
+        _soften_upper_body_animation(source_animation, skeleton)
         if animation_name in ["Idle", "Walk", "Run", "JumpAir"]:
             source_animation.loop_mode = Animation.LOOP_LINEAR
         else:
@@ -110,6 +115,81 @@ func _load_character() -> void:
     if not library.get_animation_list().is_empty():
         animation_player.add_animation_library("game", library)
         _play_character_animation("Idle")
+
+
+func _soften_upper_body_animation(animation: Animation, skeleton: Skeleton3D) -> void:
+    if skeleton == null:
+        return
+    # Reduce extreme source-clip rotations around the spine, neck, head and shoulders.
+    for track_index in range(animation.get_track_count()):
+        if animation.track_get_type(track_index) != Animation.TYPE_ROTATION_3D:
+            continue
+        var track_path := String(animation.track_get_path(track_index))
+        var path_parts := track_path.split(":")
+        if path_parts.size() < 2:
+            continue
+        var bone_name := path_parts[path_parts.size() - 1]
+        var lower_name := bone_name.to_lower()
+        var influence := 1.0
+        if lower_name.contains("spine") or lower_name.contains("chest"):
+            influence = 0.58
+        elif lower_name.contains("neck") or lower_name.contains("head"):
+            influence = 0.48
+        elif lower_name.contains("shoulder") or lower_name.contains("clavicle"):
+            influence = 0.68
+        if influence >= 1.0:
+            continue
+        var bone_index := skeleton.find_bone(bone_name)
+        if bone_index < 0:
+            continue
+        var rest_rotation := skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+        for key_index in range(animation.track_get_key_count(track_index)):
+            var key_value: Variant = animation.track_get_key_value(track_index, key_index)
+            if key_value is Quaternion:
+                animation.track_set_key_value(track_index, key_index, rest_rotation.slerp(key_value as Quaternion, influence))
+
+
+func _create_ground_shadow() -> void:
+    ground_shadow = MeshInstance3D.new()
+    ground_shadow.name = "PlayerGroundContactShadow"
+    var disk := CylinderMesh.new()
+    disk.top_radius = 0.42
+    disk.bottom_radius = 0.42
+    disk.height = 0.012
+    disk.radial_segments = 32
+    ground_shadow.mesh = disk
+    ground_shadow_material = StandardMaterial3D.new()
+    ground_shadow_material.albedo_color = Color(0.015, 0.025, 0.04, 0.24)
+    ground_shadow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    ground_shadow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    ground_shadow_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    ground_shadow.material_override = ground_shadow_material
+    ground_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    get_parent().add_child(ground_shadow)
+    ground_shadow.visible = false
+
+
+func _update_ground_shadow() -> void:
+    if ground_shadow == null or not is_instance_valid(ground_shadow):
+        return
+    var query := PhysicsRayQueryParameters3D.create(
+        global_position + Vector3.UP * 0.12,
+        global_position + Vector3.DOWN * 24.0
+    )
+    query.exclude = [get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        ground_shadow.visible = false
+        return
+    var floor_position: Vector3 = hit.position
+    var height_above_floor := maxf(global_position.y - floor_position.y, 0.0)
+    ground_shadow.global_position = floor_position + Vector3.UP * 0.018
+    var disk_scale := 1.0 + minf(height_above_floor * 0.055, 0.65)
+    ground_shadow.scale = Vector3(disk_scale, 1.0, disk_scale)
+    var alpha := clampf(0.24 - height_above_floor * 0.018, 0.045, 0.24)
+    ground_shadow_material.albedo_color.a = alpha
+    ground_shadow.visible = height_above_floor < 12.0
+
 
 func _style_character_meshes(root: Node) -> void:
     var skin := _character_material(Color(0.72, 0.43, 0.30), 0.88)
@@ -178,7 +258,8 @@ func _play_character_animation(animation_name: String) -> void:
     if current_animation == animation_name and animation_player.is_playing():
         return
     current_animation = animation_name
-    animation_player.play("game/" + animation_name, 0.12)
+    var blend_time := 0.28 if animation_name == "Land" else 0.24
+    animation_player.play("game/" + animation_name, blend_time)
 
 func _physics_process(delta: float) -> void:
     var keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -213,6 +294,7 @@ func _physics_process(delta: float) -> void:
         _play_character_animation("JumpStart")
 
     move_and_slide()
+    _update_ground_shadow()
 
     if direction.length() > 0.1:
         # The imported KinemIQ mannequin faces +Z by default; rotate it 180°
@@ -231,9 +313,8 @@ func _update_character_animation(delta: float, moving: bool) -> void:
     if not is_on_floor():
         was_airborne = true
         jump_animation_time += delta
-        if jump_animation_time > 0.22 and velocity.y < 1.8:
-            _play_character_animation("JumpAir")
-        elif jump_animation_time > 0.22 and current_animation == "JumpStart":
+        # Keep take-off through ascent; enter the softened air loop near the apex or on descent.
+        if jump_animation_time > 0.28 and velocity.y < 0.55:
             _play_character_animation("JumpAir")
         return
 
