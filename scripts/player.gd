@@ -68,6 +68,9 @@ func _load_character() -> void:
         push_error("Rigged character GLB has no AnimationPlayer")
         return
     animation_player = players[0] as AnimationPlayer
+    print("RIG DEBUG visual=", visual.name, " anim_player_path=", animation_player.get_path(), " anim_root=", animation_player.root_node)
+    for rig_child in visual.get_children():
+        print("RIG DEBUG child=", rig_child.name, " type=", rig_child.get_class())
 
     var library := AnimationLibrary.new()
     for animation_name in ANIMATION_FILES:
@@ -98,6 +101,7 @@ func _load_character() -> void:
             if root_separator >= 0:
                 track_path = "KinemIQ_Mannequin/" + track_path.substr(root_separator + 1)
                 source_animation.track_set_path(track_index, NodePath(track_path))
+        print("RIG DEBUG clip=", animation_name, " first_track_after=", source_animation.track_get_path(0))
         if animation_name in ["Idle", "Walk", "Run", "JumpAir"]:
             source_animation.loop_mode = Animation.LOOP_LINEAR
         else:
