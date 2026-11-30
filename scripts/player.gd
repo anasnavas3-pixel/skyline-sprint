@@ -261,9 +261,8 @@ func _physics_process(delta: float) -> void:
     _update_ground_shadow()
 
     if direction.length() > 0.1:
-        # The imported KinemIQ mannequin faces +Z by default; rotate it 180°
-        # so its chest faces the direction of travel (Godot forward is -Z).
-        # This rig's bind pose faces +Z, so use the travel vector directly.\n        var facing_angle := atan2(direction.x, direction.z)
+        # The rig bind pose faces +Z, so face the travel vector directly.
+        var facing_angle := atan2(direction.x, direction.z)
         visual.rotation.y = lerp_angle(visual.rotation.y, facing_angle, 10.0 * delta)
 
     _update_character_animation(delta, direction.length() > 0.1)
