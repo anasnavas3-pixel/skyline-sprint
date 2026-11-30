@@ -149,7 +149,21 @@ func _style_character_meshes(root: Node) -> void:
                     mesh_node.set_surface_override_material(surface, shirt)
                 else:
                     mesh_node.set_surface_override_material(surface, chosen)
-        print("CHARACTER MESH: ", mesh_node.get_path(), " name=", mesh_key, " surfaces=", mesh_node.mesh.get_surface_count() if mesh_node.mesh != null else 0)
+        if mesh_node.mesh != null:
+            var arrays := mesh_node.mesh.surface_get_arrays(0)
+            var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+            var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+            var min_y := 999.0
+            var max_y := -999.0
+            var min_x := 999.0
+            var max_x := -999.0
+            for vertex in vertices:
+                min_y = minf(min_y, vertex.y)
+                max_y = maxf(max_y, vertex.y)
+                min_x = minf(min_x, vertex.x)
+                max_x = maxf(max_x, vertex.x)
+            var original_material := mesh_node.mesh.surface_get_material(0)
+            print("CHARACTER MESH: ", mesh_node.get_path(), " name=", mesh_key, " vertices=", vertices.size(), " x=", min_x, "..", max_x, " y=", min_y, "..", max_y, " colors=", colors.size(), " original_mat=", original_material)
 
 func _character_material(color: Color, roughness_value: float) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
