@@ -69,6 +69,7 @@ func _load_character() -> void:
         return
     animation_player = players[0] as AnimationPlayer
     animation_player.root_node = NodePath("..")
+    _style_character_meshes(visual)
 
     var library := AnimationLibrary.new()
     for animation_name in ANIMATION_FILES:
@@ -109,6 +110,53 @@ func _load_character() -> void:
     if not library.get_animation_list().is_empty():
         animation_player.add_animation_library("game", library)
         _play_character_animation("Idle")
+
+func _style_character_meshes(root: Node) -> void:
+    var skin := _character_material(Color(0.78, 0.55, 0.39), 0.82)
+    var shirt := _character_material(Color(0.035, 0.32, 0.72), 0.82)
+    var pants := _character_material(Color(0.075, 0.10, 0.17), 0.9)
+    var hair := _character_material(Color(0.055, 0.035, 0.025), 0.9)
+    var shoes := _character_material(Color(0.025, 0.035, 0.05), 0.9)
+    for node in root.find_children("*", "MeshInstance3D", true, false):
+        var mesh_node := node as MeshInstance3D
+        var mesh_key := (mesh_node.name + " " + str(mesh_node.mesh.resource_name if mesh_node.mesh != null else "")).to_lower()
+        var chosen := shirt
+        if mesh_key.contains("hair") or mesh_key.contains("brow"):
+            chosen = hair
+        elif mesh_key.contains("shoe") or mesh_key.contains("foot"):
+            chosen = shoes
+        elif mesh_key.contains("pant") or mesh_key.contains("leg"):
+            chosen = pants
+        elif mesh_key.contains("skin") or mesh_key.contains("head") or mesh_key.contains("face") or mesh_key.contains("hand") or mesh_key.contains("arm"):
+            chosen = skin
+        elif mesh_key.contains("body") or mesh_key.contains("torso") or mesh_key.contains("shirt") or mesh_key.contains("top"):
+            chosen = shirt
+        if mesh_node.mesh != null:
+            for surface in range(mesh_node.mesh.get_surface_count()):
+                var source_material := mesh_node.get_active_material(surface)
+                var source_name := ""
+                if source_material != null:
+                    source_name = source_material.resource_name.to_lower()
+                if source_name.contains("skin") or source_name.contains("face"):
+                    mesh_node.set_surface_override_material(surface, skin)
+                elif source_name.contains("hair"):
+                    mesh_node.set_surface_override_material(surface, hair)
+                elif source_name.contains("shoe"):
+                    mesh_node.set_surface_override_material(surface, shoes)
+                elif source_name.contains("pant"):
+                    mesh_node.set_surface_override_material(surface, pants)
+                elif source_name.contains("shirt") or source_name.contains("cloth") or source_name.contains("body"):
+                    mesh_node.set_surface_override_material(surface, shirt)
+                else:
+                    mesh_node.set_surface_override_material(surface, chosen)
+        print("CHARACTER MESH: ", mesh_node.get_path(), " name=", mesh_key, " surfaces=", mesh_node.mesh.get_surface_count() if mesh_node.mesh != null else 0)
+
+func _character_material(color: Color, roughness_value: float) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness_value
+    material.metallic = 0.0
+    return material
 
 func _play_character_animation(animation_name: String) -> void:
     if animation_player == null:
@@ -155,7 +203,10 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 
     if direction.length() > 0.1:
-        visual.rotation.y = lerp_angle(visual.rotation.y, atan2(direction.x, -direction.z), 10.0 * delta)
+        # The imported KinemIQ mannequin faces +Z by default; rotate it 180°
+        # so its chest faces the direction of travel (Godot forward is -Z).
+        var facing_angle := atan2(direction.x, -direction.z) + PI
+        visual.rotation.y = lerp_angle(visual.rotation.y, facing_angle, 10.0 * delta)
 
     _update_character_animation(delta, direction.length() > 0.1)
     if global_position.y < -12:
