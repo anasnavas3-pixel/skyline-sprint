@@ -95,7 +95,7 @@ func _load_character() -> void:
             var source_parts := source_track_path.split("/")
             if source_parts.size() > 0:
                 var bone_name := source_parts[source_parts.size() - 1]
-                var track_type := source_animation.track_get_type(track_index)
+                var track_type: int = source_animation.track_get_type(track_index)
                 if track_type in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
                     var target_path := "KinemIQ_Mannequin/Scene/Armature/Skeleton3D:" + bone_name
                     source_animation.track_set_path(track_index, NodePath(target_path))
