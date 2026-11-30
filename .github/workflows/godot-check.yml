@@ -14,6 +14,20 @@ jobs:
       - name: Check out project
         uses: actions/checkout@v4
 
+      - name: Download CC0 rigged character and animation clips
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/character/animations
+          curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_GLB.zip" -o /tmp/kinemiq-cc0.zip
+          echo "64ca5ab4a92c9da079c5e88ca509391b0a58a24ccf2a1307b16e2f0fc6b23ffc  /tmp/kinemiq-cc0.zip" | sha256sum -c -
+          unzip -p /tmp/kinemiq-cc0.zip KinemIQ_Mannequin.glb > assets/character/player.glb
+          for clip in Idle_relaxed Walk_forwards Run_sprint Jump_take_off Jump_in_the_air Jump_landing; do
+            unzip -p /tmp/kinemiq-cc0.zip "GLB/${clip}.glb" > "assets/character/animations/${clip}.glb"
+          done
+          test -s assets/character/player.glb
+          test "$(find assets/character/animations -name '*.glb' | wc -l)" -eq 6
+
       - name: Install Godot 4.3
         shell: bash
         run: |
@@ -47,6 +61,20 @@ jobs:
     steps:
       - name: Check out project
         uses: actions/checkout@v4
+
+      - name: Download CC0 rigged character and animation clips
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/character/animations
+          curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_GLB.zip" -o /tmp/kinemiq-cc0.zip
+          echo "64ca5ab4a92c9da079c5e88ca509391b0a58a24ccf2a1307b16e2f0fc6b23ffc  /tmp/kinemiq-cc0.zip" | sha256sum -c -
+          unzip -p /tmp/kinemiq-cc0.zip KinemIQ_Mannequin.glb > assets/character/player.glb
+          for clip in Idle_relaxed Walk_forwards Run_sprint Jump_take_off Jump_in_the_air Jump_landing; do
+            unzip -p /tmp/kinemiq-cc0.zip "GLB/${clip}.glb" > "assets/character/animations/${clip}.glb"
+          done
+          test -s assets/character/player.glb
+          test "$(find assets/character/animations -name '*.glb' | wc -l)" -eq 6
 
       - name: Install Godot and virtual display
         shell: bash
