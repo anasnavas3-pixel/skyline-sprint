@@ -85,6 +85,16 @@ jobs:
           unzip -q Godot_v4.3-stable_linux.x86_64.zip
           chmod +x Godot_v4.3-stable_linux.x86_64
 
+      - name: Import Godot project assets
+        shell: bash
+        run: |
+          set -o pipefail
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee visual-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" visual-import.log; then
+            echo "Godot asset import reported an error."
+            exit 1
+          fi
+
       - name: Launch game and capture rendered screen
         shell: bash
         run: |
