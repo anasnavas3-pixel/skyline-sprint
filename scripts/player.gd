@@ -146,7 +146,7 @@ func _soften_upper_body_animation(animation: Animation, skeleton: Skeleton3D) ->
         for key_index in range(animation.track_get_key_count(track_index)):
             var key_value: Variant = animation.track_get_key_value(track_index, key_index)
             if key_value is Quaternion:
-                animation.track_set_key_value(track_index, key_index, rest_rotation.slerp(key_value as Quaternion, influence))
+                animation.track_set_key_value(track_index, key_index, rest_rotation.slerp(Quaternion(key_value), influence))
 
 
 func _create_ground_shadow() -> void:
@@ -187,7 +187,9 @@ func _update_ground_shadow() -> void:
     var disk_scale := 1.0 + minf(height_above_floor * 0.055, 0.65)
     ground_shadow.scale = Vector3(disk_scale, 1.0, disk_scale)
     var alpha := clampf(0.24 - height_above_floor * 0.018, 0.045, 0.24)
-    ground_shadow_material.albedo_color.a = alpha
+    var shadow_color := ground_shadow_material.albedo_color
+    shadow_color.a = alpha
+    ground_shadow_material.albedo_color = shadow_color
     ground_shadow.visible = height_above_floor < 12.0
 
 
