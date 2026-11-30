@@ -194,56 +194,18 @@ func _update_ground_shadow() -> void:
 
 
 func _style_character_meshes(root: Node) -> void:
-    var skin := _character_material(Color(0.72, 0.43, 0.30), 0.88)
-    var shirt := _character_material(Color(0.035, 0.22, 0.58), 0.82)
-    var pants := _character_material(Color(0.045, 0.065, 0.11), 0.92)
-    var hair := _character_material(Color(0.025, 0.018, 0.015), 0.95)
-    var shoes := _character_material(Color(0.012, 0.018, 0.028), 0.95)
-    var eyes := _character_material(Color(0.012, 0.02, 0.035), 0.3)
+    # Keep the imported skinned body material intact. The previous shader
+    # classified animated vertex positions every frame, which caused colour
+    # regions to flicker across the suit and skin during movement.
     for node in root.find_children("*", "MeshInstance3D", true, false):
         var mesh_node := node as MeshInstance3D
         var mesh_key := (mesh_node.name + " " + str(mesh_node.mesh.resource_name if mesh_node.mesh != null else "")).to_lower()
         if mesh_key.contains("superhero_male"):
-            # The CC0 hero is one skinned mesh, so use its original local
-            # coordinates to colour exposed skin, suit, trousers and boots.
-            var shader := Shader.new()
-            shader.code = """
-shader_type spatial;
-varying vec3 local_position;
-void vertex() {
-    local_position = VERTEX;
-}
-void fragment() {
-    vec3 skin = vec3(0.72, 0.43, 0.30);
-    vec3 suit = vec3(0.035, 0.22, 0.58);
-    vec3 trousers = vec3(0.045, 0.065, 0.11);
-    vec3 boots = vec3(0.012, 0.018, 0.028);
-    vec3 color = suit;
-    if (local_position.y < 0.14) {
-        color = boots;
-    } else if (local_position.y < 0.91) {
-        color = trousers;
-    } else if (local_position.y > 1.53) {
-        color = skin;
-    } else if (abs(local_position.x) > 0.49 && local_position.y > 0.70) {
-        color = skin;
-    } else if (local_position.y > 1.43) {
-        color = skin;
-    }
-    ALBEDO = color;
-    ROUGHNESS = 0.82;
-    METALLIC = 0.0;
-}
-"""
-            var body_material := ShaderMaterial.new()
-            body_material.shader = shader
-            mesh_node.material_override = body_material
+            mesh_node.material_override = null
         elif mesh_key.contains("eyebrow") or mesh_key.contains("hair"):
-            mesh_node.material_override = hair
+            mesh_node.material_override = _character_material(Color(0.025, 0.018, 0.015), 0.95)
         elif mesh_key.contains("eye"):
-            mesh_node.material_override = eyes
-        else:
-            mesh_node.material_override = shirt
+            mesh_node.material_override = _character_material(Color(0.012, 0.02, 0.035), 0.3)
 
 func _character_material(color: Color, roughness_value: float) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
@@ -276,13 +238,13 @@ func _physics_process(delta: float) -> void:
     velocity.z = move_toward(velocity.z, direction.z * speed, 24.0 * delta)
 
     if is_on_floor():
-        coyote_time = 0.12
+        coyote_time = 0.22
     else:
         coyote_time = maxf(coyote_time - delta, 0.0)
         velocity.y -= gravity * delta
 
     if jump_requested or Input.is_action_just_pressed("jump"):
-        jump_buffer_time = 0.16
+        jump_buffer_time = 0.30
     else:
         jump_buffer_time = maxf(jump_buffer_time - delta, 0.0)
     jump_requested = false
@@ -301,7 +263,7 @@ func _physics_process(delta: float) -> void:
     if direction.length() > 0.1:
         # The imported KinemIQ mannequin faces +Z by default; rotate it 180°
         # so its chest faces the direction of travel (Godot forward is -Z).
-        var facing_angle := atan2(direction.x, -direction.z) + PI
+        # This rig's bind pose faces +Z, so use the travel vector directly.\n        var facing_angle := atan2(direction.x, direction.z)
         visual.rotation.y = lerp_angle(visual.rotation.y, facing_angle, 10.0 * delta)
 
     _update_character_animation(delta, direction.length() > 0.1)
