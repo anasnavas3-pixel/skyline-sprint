@@ -68,10 +68,7 @@ func _load_character() -> void:
         push_error("Rigged character GLB has no AnimationPlayer")
         return
     animation_player = players[0] as AnimationPlayer
-    print("RIG DEBUG visual=", visual.name, " anim_player_path=", animation_player.get_path(), " anim_root=", animation_player.root_node)
-    _debug_rig_tree(visual, 0)
-    for skeleton_node in visual.find_children("*", "Skeleton3D", true, false):
-        print("RIG DEBUG SKELETON path=", skeleton_node.get_path(), " bones=", (skeleton_node as Skeleton3D).get_bone_count())
+    animation_player.root_node = NodePath("..")
 
     var library := AnimationLibrary.new()
     for animation_name in ANIMATION_FILES:
@@ -92,17 +89,16 @@ func _load_character() -> void:
             source_root.queue_free()
             continue
         var source_animation := source_library.get_animation(source_library.get_animation_list()[0]).duplicate(true)
-        # Each animation GLB names its root after the clip. Retarget those
-        # paths to the mannequin scene root so all 66 bones resolve correctly.
+        # Convert GLB bone-node transform tracks to Godot Skeleton3D bone tracks.
         for track_index in range(source_animation.get_track_count()):
-            var track_path := String(source_animation.track_get_path(track_index))
-            # GLB clip paths include the clip-specific scene root. Strip that
-            # first segment and point them at the mannequin's matching rig.
-            var root_separator := track_path.find("/")
-            if root_separator >= 0:
-                track_path = "KinemIQ_Mannequin/" + track_path.substr(root_separator + 1)
-                source_animation.track_set_path(track_index, NodePath(track_path))
-        print("RIG DEBUG clip=", animation_name, " first_track_after=", source_animation.track_get_path(0), " track_type=", source_animation.track_get_type(0), " total_tracks=", source_animation.get_track_count())
+            var source_track_path := String(source_animation.track_get_path(track_index))
+            var source_parts := source_track_path.split("/")
+            if source_parts.size() > 0:
+                var bone_name := source_parts[source_parts.size() - 1]
+                var track_type := source_animation.track_get_type(track_index)
+                if track_type in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+                    var target_path := "KinemIQ_Mannequin/Scene/Armature/Skeleton3D:" + bone_name
+                    source_animation.track_set_path(track_index, NodePath(target_path))
         if animation_name in ["Idle", "Walk", "Run", "JumpAir"]:
             source_animation.loop_mode = Animation.LOOP_LINEAR
         else:
@@ -197,8 +193,3 @@ func set_move(value: Vector2) -> void:
 
 func request_jump() -> void:
     jump_requested = true
-
-func _debug_rig_tree(node: Node, depth: int) -> void:
-    print("RIG TREE ", "  ".repeat(depth), node.name, " [", node.get_class(), "] path=", node.get_path())
-    for child in node.get_children():
-        _debug_rig_tree(child, depth + 1)
