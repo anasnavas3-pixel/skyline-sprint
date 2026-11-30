@@ -69,8 +69,9 @@ func _load_character() -> void:
         return
     animation_player = players[0] as AnimationPlayer
     print("RIG DEBUG visual=", visual.name, " anim_player_path=", animation_player.get_path(), " anim_root=", animation_player.root_node)
-    for rig_child in visual.get_children():
-        print("RIG DEBUG child=", rig_child.name, " type=", rig_child.get_class())
+    _debug_rig_tree(visual, 0)
+    for skeleton_node in visual.find_children("*", "Skeleton3D", true, false):
+        print("RIG DEBUG SKELETON path=", skeleton_node.get_path(), " bones=", (skeleton_node as Skeleton3D).get_bone_count())
 
     var library := AnimationLibrary.new()
     for animation_name in ANIMATION_FILES:
@@ -101,7 +102,7 @@ func _load_character() -> void:
             if root_separator >= 0:
                 track_path = "KinemIQ_Mannequin/" + track_path.substr(root_separator + 1)
                 source_animation.track_set_path(track_index, NodePath(track_path))
-        print("RIG DEBUG clip=", animation_name, " first_track_after=", source_animation.track_get_path(0))
+        print("RIG DEBUG clip=", animation_name, " first_track_after=", source_animation.track_get_path(0), " track_type=", source_animation.track_get_type(0), " total_tracks=", source_animation.get_track_count())
         if animation_name in ["Idle", "Walk", "Run", "JumpAir"]:
             source_animation.loop_mode = Animation.LOOP_LINEAR
         else:
@@ -196,3 +197,8 @@ func set_move(value: Vector2) -> void:
 
 func request_jump() -> void:
     jump_requested = true
+
+func _debug_rig_tree(node: Node, depth: int) -> void:
+    print("RIG TREE ", "  ".repeat(depth), node.name, " [", node.get_class(), "] path=", node.get_path())
+    for child in node.get_children():
+        _debug_rig_tree(child, depth + 1)
